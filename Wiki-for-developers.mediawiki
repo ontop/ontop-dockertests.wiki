@@ -1,0 +1,72 @@
+==Wiki for developers==
+__TOC__
+
+===Docker tests===
+Info for the use of the docker on the server and on docker hub. 
+It allows to run the ontop docker-tests.
+
+To run the docker tests, not in localhost, use maven command:
+<code>mvn clean install -DskipTests -Ddocker.url=serverhostname</code>
+
+===Content of the repository===
+On the github ontop-dockertests, there are all the docker files, that at each commit automatically update the version available on docker hub (this can be modified in the docker hub settings).
+Generally, there is :
+* a ''Dockerfile'' containing all the info to download the image of the database and start the container
+* ''run.sh'' file to run the container
+* ''remove.sh'' to kill the container and remove the image
+* ''build.sh'' to build the Dockerfile
+* ''load-scripts.sh''  used by the Dockerfile to load the database scripts contained in the SQL folder.
+* ''sql folder'' containing the database scripts that will be automatically loaded in the docker container.
+
+===Organisation on DockerHub===
+The organization (ontop) in Docker Hub
+contains the database images and has Automated Builds, so it automatically creates new images when you make changes to this source code repository.
+
+The build process looks for a README.md in the same directory as the Dockerfile and it is used in the repository as the full description. If you change the full description after a build, it's overwritten the next time the Automated Build runs. To make changes, modify the README.md in this Git repository.
+
+The name of the image in the repository should correspond to what it is written in the build.sh file to 
+avoid confusion with the image creation.
+
+Pushing on github, check first the state on docker hub (if automatic update is on or not in the Build Settings ).
+
+===Docker on the server===
+Only for testing purpose, the data is stored as devicemapper, bad for production and performance, AUFS is not supported on NFS.
+To configure the restart policy for a container, use the --restart flag when using the docker run command.
+unless-stopped	Restart the container unless it is explicitly stopped or Docker itself is stopped or restarted.
+The unless-stopped restart policy behaves the same as always with one exception. When a container is stopped and the server is rebooted or the Docker service is restarted, the container will not be restarted.
+Run the docker containers with these configurations: 
+
+```
+docker run --restart unless-stopped --name ontop_mysql_running -p 3694:3306 -e MYSQL_ROOT_PASSWORD=mysql -d ontop/ontop-mysql 
+
+docker run --restart unless-stopped --name ontop_postgres_running -p 7777:5432 -e POSTGRES_PASSWORD=postgres2 -d ontop/ontop-pgsql
+
+docker run --restart unless-stopped --name ontop_mssql_running -e 'ACCEPT_EULA=Y' -e 'SA_PASSWORD=Mssql1.0' -p 1533:1433 -d ontop/ontop-mssql
+
+docker run --restart unless-stopped --name ontop_oracle_running -d  -p 49160:8080 -p 49161:1521 ontop/ontop-oracle
+
+docker run --restart unless-stopped --name ontop_db2_running -d -p 50000:50000 -e DB2INST1_PASSWORD=obda-pwd -e LICENSE=accept ontop/ontop-db2 db2start
+```
+====Useful Docker commands====
+If you want to stop a container use <code>docker stop containerName</code> and start it again with <code>docker start containerName</code> .
+
+A stopped container will not show up with <code>docker ps</code>; for that, you need to run <code>docker ps -a</code>.
+To stop and remove the running container with a single command, type: <code>docker rm -f containerName </code> 
+This will remove the container, but not the image.
+You can list local images with <code>docker images</code>. To remove an image you no longer need, use <code>docker rmi imageName </code> .
+
+For container that has not been correctly removed run
+<code>docker volume rm $(docker volume ls -qf dangling=true)</code>
+
+To see logs of a container 
+<code>docker logs containerID</code>
+
+this command should let you explore a running docker container:
+<code>docker exec -it name-of-container bash</code>
+
+To restart docker 
+<code>sudo systemctl restart docker</code>
+
+
+
+
